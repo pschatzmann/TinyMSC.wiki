@@ -1,4 +1,23 @@
-# Supported targets and board configuration
+# Installation and supported boards
+
+## Installation
+
+Install this library from the Library Manager; *TinyFATFS* and *TinyEXT4*
+come with it. Then select the USB mode for your board -- host and device
+mode need different settings, see [Board configuration](#board-configuration)
+and [Device mode](#device-mode) below.
+
+| Board | Host mode (read a stick) | Device mode (be a stick) |
+|---|---|---|
+| **ESP32-S2/S3** (arduino-esp32 >= 3.3) | USB Mode "USB-OTG (TinyUSB)" | USB Mode "USB-OTG (TinyUSB)" (same setting) |
+| **RP2040** | USB Stack "Adafruit TinyUSB Host (native)" | USB Stack "Adafruit TinyUSB" |
+| **STM32, ESP32-P4, MAX3421E boards** | also install the *Adafruit TinyUSB Library* (plus the small patch described in the board docs) | -- (not covered) |
+| **Other Adafruit TinyUSB boards** (SAMD, nRF52) | via MAX3421E chip | install the *Adafruit TinyUSB Library*; compiles, untested |
+
+Nothing else is needed on ESP32-S2/S3 and RP2040. The SD card examples of
+device mode additionally need *SdFat* (bundled with the RP2040 core).
+
+## Supported boards
 
 This library has two modes: **host** (`USBHostMSC`: the board reads a USB
 stick) and **device** (`USBDeviceMSC`: the board is a USB stick). They use

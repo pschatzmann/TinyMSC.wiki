@@ -23,4 +23,4 @@ void setup() {
 void loop() { msc.task(); }
 ```
 
-More: [Block API](BLOCK_API), [Filesystems](FILESYSTEMS), [Hubs](MULTIPLE_DEVICES), [Boards](BOARDS).
+More: [Block API](BLOCK_API), [Filesystems](FILESYSTEMS), [Hubs](MULTIPLE_DEVICES), [Installation and boards](BOARDS).
