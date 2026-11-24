@@ -31,7 +31,10 @@ Things that differ from the other boards:
   1, the same conservative value as the core's own `USBHostMSC`; some
   sticks wedge on longer transfers). Raise it with a build flag
   (`-DUSB_HOST_MSC_MAX_BLOCKS_PER_XFER=8`) if your drive copes and you want
-  more speed. Writes pause `USB_HOST_MSC_WRITE_PACING_MS` (default 1 ms)
+  more speed: on an ESP32-S3 with a 256 MB flash drive, reads went from
+  170 KB/s to about 815 KB/s; 64 was not faster than 8 (see
+  [Testing](TESTING#hardware-tests)). Bigger chunks only help when the
+  filesystem reads more than one block at a time (e.g. 4 KB `read()` calls). Writes pause `USB_HOST_MSC_WRITE_PACING_MS` (default 1 ms)
   after each chunk.
 - A command that times out or whose device is unplugged abandons its
   bounce buffer (a small deliberate leak) because the controller might
@@ -55,7 +58,7 @@ The core path was tested on an ESP32-S3 (N16R8) with a 256 MB FAT16 flash
 drive: enumeration, inquiry/capacity, block reads, mounting and listing
 with TinyFATFS, and creating, writing and reading back a new file -- see
 [Testing](TESTING#hardware-tests). Hubs, ext4, exFAT and other drives were
-not tested on the S3 yet. Please report problems, in particular drives that
+not tested on the S3 yet (only the rejection of a non-ext4 drive). Please report problems, in particular drives that
 need `USB_HOST_MSC_MAX_BLOCKS_PER_XFER=1` or that fail to enumerate.
 
 ## The Adafruit path: ESP32-P4 and opt-in

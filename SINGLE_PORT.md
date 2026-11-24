@@ -52,7 +52,11 @@ jobs:
 - **Drive:** wire a USB-A receptacle (breakout board) to the chip's USB
   data pins and a **5 V** supply. D+/D- pins:
   - ESP32-S2/S3: D- = GPIO19, D+ = GPIO20
-  - RP2040: the USB pads on the board (or use a board with a host socket)
+  - RP2040: the USB pads on the board (or use a board with a host socket).
+    On a Raspberry Pi Pico the simplest setup is an OTG adapter on the
+    micro-USB port and 5 V fed into **VBUS (pin 40)** and GND: that powers
+    both the Pico and the drive (power on VSYS alone does not reach the
+    drive). Tested, see [Testing](TESTING#hardware-tests).
   - STM32F4/F7: D- = PA11, D+ = PA12
 - **Power:** feed 5 V into the board's 5V/VIN pin from a charger or power
   bank, and use the same supply for the socket's VBUS. Keep wires short

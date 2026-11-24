@@ -1,14 +1,15 @@
 Host mode and device mode are both tested automatically, in two ways:
 desktop unit tests (CMake/ctest, also run by `.github/workflows/tests.yml`)
 and firmware compile tests (`test_compile.sh`). Test names say which side
-they cover: `host_*` / `USBHostMSC_*` and `device_*` / `USBDeviceMSC_*`.
+they cover: `host_*` / `USBHostMSC_*` and `device` / `USBDeviceMSC_*`.
 
 ## Desktop unit tests (Linux/macOS, CMake)
 
 ### Host mode (`host_*`)
 
-The hardware-independent part of the host side -- `USBMscPartition` and the
-FAT / ext4 backends -- is built against a stub of `USBHostMSC` that reads
+The hardware-independent part of the host side -- the FAT / ext4 block
+drivers `USBHostMscFatIO` / `USBHostMscExt4IO` with TinyFATFS / TinyEXT4 on
+top (partition lookup is done by those libraries) -- is built against a stub of `USBHostMSC` that reads
 and writes a disk-image file (`tests/stub/USBHostMSC_host_test.h`; the
 real header is swapped out by `-DUSBHOSTMSC_HOST_TEST`). The images are
 created with the real `mkfs` tools, and `fsck` is run on them afterwards.
@@ -32,19 +33,19 @@ CMake at others with `-DTINYFATFS_DIR=...` / `-DTINYEXT4_DIR=...`.
 
 | Suite | Covers |
 |---|---|
-| `host_partition` | MBR parsing, partition-type tables (incl. exFAT `0x07`), bounds checking, clamping of bogus partition entries |
-| `host_fat` | FAT16/FAT32/exFAT, raw and MBR layouts: reading, listing, `w`/`a`/`w+`/`r+`/`a+`, mkdir/rename/remove/rmdir, multi-cluster files, `fsck` clean, remount; rejects non-FAT disks |
+| `host_fat` | FAT32 raw/MBR, FAT16 MBR, exFAT raw/MBR: reading, listing, writing, multi-cluster files, `fsck` clean, remount; rejects ext4 disks; no drive plugged in |
 | `host_ext4` | ext4 on raw, MBR and GPT disks; real file sizes in listings; read-only request; ext2 forced read-only; `e2fsck` clean; rejects non-ext disks |
-| `host_lifetime` | Backend destroyed / device unplugged / I/O errors while files are open (use-after-free and flush-on-teardown), under ASan |
+| `host_lifetime` | FAT and ext4: drive unplugged and replugged, drive replaced by another one, I/O errors while files are open (use-after-free and flush-on-teardown, under ASan); large transfers are split; block sizes other than 512 rejected |
 
-### Device mode (`device_*`)
+### Device mode (`device`)
 
-`USBDeviceMSC.cpp` is compiled against a stub of `Adafruit_USBD_MSC`
-(`tests/stub/Adafruit_TinyUSB.h`), so the block layer runs on the desktop.
+`USBDeviceMSC.cpp` is compiled against a stub of `Adafruit_USBD_MSC` and
+`TinyUSBDevice` (`tests/stub/Adafruit_TinyUSB.h`), so the block layer runs on
+the desktop.
 
 | Suite | Covers |
 |---|---|
-| `device_ramdisk` | `USBMscRamDisk` FAT12/FAT16 formatting and `addFile()`, checked with the real `fsck.vfat` and `mtools`; bounds checking; `USBDeviceMSC` read/write plumbing incl. unaligned access (as the ESP32 core issues), read-only export |
+| `device` | A TinyFATFS RAM disk exported with `USBDeviceMSC`, checked as the PC would see it with the real `fsck.vfat` and `mtools`; read/write plumbing incl. unaligned access (as the ESP32 core issues); exporting a TinyEXT4 `RamIO`; rejects drivers without sectors |
 
 ### What the desktop tests cannot cover
 
@@ -73,6 +74,8 @@ Manual tests on real boards.
 | 2026-11-24 | Seengreat RP2350-MINI-A (RP2350A, 4 MB flash, 8 MB PSRAM, PSRAM CS = GPIO19) | Device (`usbstack=tinyusb`) | 2 MB `RamIO` disk in PSRAM, formatted with TinyFATFS, exported with `USBDeviceMSC` | OK -- see below |
 | 2026-11-24 | ESP32-S3 N16R8 (QFN56 rev v0.2, 16 MB flash, 8 MB octal PSRAM) | Device (USB-OTG / TinyUSB) | same test | OK -- see below |
 | 2026-11-24 | ESP32-S3 N16R8 (same board) | Host (USB-OTG / core TinyUSB) | `USBHostMSC_Info`, `USBHostMSC_AutoFS_ListFiles`, writing a new file on a 256 MB FAT16 flash drive | OK -- see below |
+| 2026-11-24 | ESP32-S3 N16R8 (same board) | Host | `USBHostMSC_FatFS_ListFiles`, `USBHostMSC_Hub_ListFiles` (drive without hub), `USBHostMSC_Ext4ReadFile` on a FAT drive, read throughput | OK -- see below |
+| 2026-11-24 | Raspberry Pi Pico (RP2040) | Host (USB Stack "Adafruit TinyUSB Host (native)") | inquiry/capacity, FAT mount and listing, reading the largest file, writing a new file on the 256 MB FAT16 drive | OK -- see below |
 
 **RP2350 with PSRAM** -- board settings: Generic RP2350, USB Stack "Adafruit
 TinyUSB", PSRAM Size 8 MB, PSRAM CS GPIO 19, Flash Size 4 MB
@@ -118,8 +121,48 @@ Drive: "Generic STORAGE DEVICE" rev 1.02, 512000 x 512-byte blocks
   compared: identical; the existing files are unchanged. Write ~11 KB/s,
   read ~56 KB/s with 512-byte calls (the drive is slow on single-sector
   writes; bigger calls should be faster, not measured).
+- `USBHostMSC_FatFS_ListFiles`: all files listed with the correct sizes.
+- `USBHostMSC_Hub_ListFiles` with the drive plugged in directly (no hub):
+  mounted in slot 1 of 4 and listed.
+- `USBHostMSC_Ext4ReadFile` on the FAT drive: cleanly reports "not an ext4
+  file system".
+- Read throughput, 27.7 MB file read with TinyFATFS (same data in every
+  run):
+
+  | `USB_HOST_MSC_MAX_BLOCKS_PER_XFER` | 512-byte reads | 4 KB reads | 32 KB reads |
+  |---|---|---|---|
+  | 1 (default) | 170 KB/s | 170 KB/s | 170 KB/s (whole file) |
+  | 8 | 170 KB/s | 815 KB/s | 816 KB/s |
+  | 64 | 170 KB/s | 815 KB/s | 816 KB/s |
+
+  With 8 blocks the drive / USB full speed is already the limit.
 - A reset while the file is open leaves it with size 0 (FAT updates the
   size only on `close()`/`sync()`); call `flush()` on long writes.
+
+**RP2040 (Raspberry Pi Pico) as USB host** -- board settings: Raspberry Pi
+Pico, USB Stack "Adafruit TinyUSB Host (native)"
+(`rp2040:rp2040:rpipico:usbstack=tinyusb_host`). The Pico's only USB port
+is the host port: the drive is plugged into the micro-USB port through an
+OTG adapter, and 5 V for the Pico *and* the drive is fed into **VBUS (pin
+40)** and GND. Same drive as in the ESP32-S3 tests.
+
+The test sketch runs on every mount and checks: SCSI inquiry, capacity and
+LBA 0; mounting with TinyFATFS and listing the root directory; reading up to
+4 MB of the largest file; creating a new 64 KB file (`FA_CREATE_NEW`),
+unmounting, remounting and comparing it. Result: PASS. The existing files
+were only read.
+
+- Drive detected 2 s after boot: "Generic STORAGE DEVICE" rev 1.02,
+  512000 x 512-byte blocks, 1 LUN; LBA 0 is the FAT boot sector (`55aa`).
+- All files listed with the correct sizes.
+- Read: 4 MB of a 65 MB file in 4096-byte `read()` calls: **927 KB/s**.
+- Write: new 64 KB file in 4096-byte `write()` calls: **63 KB/s**;
+  verified on the board after remount (0 mismatches) and again on a PC
+  (identical).
+
+Since the board is not on the PC's USB in host mode, the result was
+reported by the on-board LED and by a log file written to the drive
+(`Serial1` on GP0 also works with a USB-UART adapter).
 
 Notes:
 - With the wrong PSRAM CS pin `getPSRAMSize()` is 0 and `pmalloc()` returns
