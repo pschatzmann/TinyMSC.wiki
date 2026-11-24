@@ -64,3 +64,30 @@ Adafruit TinyUSB Library). Device examples (`USBDeviceMSC_*`) build for
 RP2040 (`usbstack=tinyusb`, the device stack) and ESP32-S3. The two modes
 need different RP2040 USB stacks, hence the separate `rp2040` and
 `rp2040dev` rows.
+
+## Hardware tests
+
+Manual tests on real boards.
+
+| Date | Board | Mode | Test | Result |
+|---|---|---|---|---|
+| 2026-11-24 | Seengreat RP2350-MINI-A (RP2350A, 4 MB flash, 8 MB PSRAM, PSRAM CS = GPIO19) | Device (`usbstack=tinyusb`) | 2 MB `RamIO` disk in PSRAM, formatted with TinyFATFS, exported with `USBDeviceMSC` | OK -- see below |
+
+**RP2350 with PSRAM** -- board settings: Generic RP2350, USB Stack "Adafruit
+TinyUSB", PSRAM Size 8 MB, PSRAM CS GPIO 19, Flash Size 4 MB
+(`rp2040:rp2040:generic_rp2350:usbstack=tinyusb,psram=8mb,psramcs=GPIO19,flash=4194304_0`).
+
+- `rp2040.getPSRAMSize()` reports 8 MB; `pmalloc()` returns PSRAM addresses (`0x11xxxxxx`).
+- 256 KB PSRAM write/read pattern test: 0 errors (write ~30 ms, read ~14 ms).
+- `RamIO(4096)` (2 MB): all sectors allocated in PSRAM (used PSRAM heap 2 MB, internal heap unchanged).
+- The PC enumerates CDC + Mass Storage; the drive shows up as "Arduino PSRAM Disk", 2 MB vfat.
+- `HELLO.TXT` written by the sketch is readable on the PC.
+- 1.5 MB random file copied to the drive, unmounted, remounted and compared: identical.
+
+Notes:
+- With the wrong PSRAM CS pin `getPSRAMSize()` is 0 and `pmalloc()` returns
+  `nullptr`; `RamIO` then silently falls back to `malloc()`.
+- When `setup()` takes long (e.g. formatting a large disk) before
+  `msc.begin()`, the host has already enumerated the device without the MSC
+  interface. `USBDeviceMSC::begin()` therefore re-attaches the device
+  (`TinyUSBDevice.detach()`/`attach()`) if it is already mounted.
