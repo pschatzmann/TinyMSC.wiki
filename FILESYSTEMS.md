@@ -1,5 +1,3 @@
-# Filesystems: USBMscFatFS / USBMscExt4FS / USBMscExt4FSReadOnly / USBMscAutoFS
-
 `USBMscFatFS` and `USBMscExt4FS`/`USBMscExt4FSReadOnly` all work on
 **ESP32, RP2040, and STM32** (F4/F7 OTG_FS parts -- see
 [STM32.md](STM32)). `USBMscFSPool` works on all three too.

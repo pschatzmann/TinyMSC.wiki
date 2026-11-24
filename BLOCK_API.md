@@ -1,5 +1,3 @@
-# Block-device API (`USBHostMSC`)
-
 ```cpp
 #include "USBHostMSC.h"
 

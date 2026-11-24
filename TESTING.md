@@ -1,5 +1,3 @@
-# Testing
-
 Host mode and device mode are both tested automatically, in two ways:
 desktop unit tests (CMake/ctest, also run by `.github/workflows/tests.yml`)
 and firmware compile tests (`test_compile.sh`). Test names say which side

@@ -1,5 +1,3 @@
-# Host mode quick start (read a USB stick)
-
 ```cpp
 #include "USBHostMSC.h"
 #include "USBMscFatFS.h"

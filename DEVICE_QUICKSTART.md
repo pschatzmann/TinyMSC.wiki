@@ -1,5 +1,3 @@
-# Device mode quick start (be a USB stick)
-
 ```cpp
 #include "USBDeviceMSC.h"
 

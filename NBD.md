@@ -1,5 +1,3 @@
-# Using NBD storage
-
 [NBD](https://github.com/NetworkBlockDevice/nbd/blob/master/doc/proto.md)
 (Network Block Device) makes a disk on another machine look like a local one.
 The [TinyNBD](https://github.com/pschatzmann/arduino-nbd) library implements an

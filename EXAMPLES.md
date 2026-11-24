@@ -1,5 +1,3 @@
-# Examples
-
 Examples are named by direction: `USBHostMSC_*` read a USB stick plugged into
 the board, `USBDeviceMSC_*` make the board a USB stick for a PC. Host and
 device examples need different USB configurations on RP2040 (see

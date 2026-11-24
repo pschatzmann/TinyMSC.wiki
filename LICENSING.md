@@ -1,5 +1,3 @@
-# Licensing and dependencies
-
 usb-msc's own code (`USBHostMSC`, `USBDeviceMSC`, `USBMscRamDisk`,
 `USBMscPartition`, the filesystem backend abstraction, the STM32 port) is [MIT](https://github.com/pschatzmann/arduino-usb-msc/blob/main/LICENSE).
 

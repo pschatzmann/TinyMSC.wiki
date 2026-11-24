@@ -1,5 +1,3 @@
-# Installation and supported boards
-
 ## Installation
 
 Install this library from the Library Manager; *TinyFATFS* and *TinyEXT4*

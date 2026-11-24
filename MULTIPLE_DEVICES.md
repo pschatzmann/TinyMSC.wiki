@@ -1,5 +1,3 @@
-# Hubs and multiple devices
-
 `USBHostMSC` itself is hub-ready: TinyUSB's hub class driver is enabled
 in the config on all three ports, and every mount/unmount callback and
 every block-level call (`readBlocks()`, `writeBlocks()`, ...) is already

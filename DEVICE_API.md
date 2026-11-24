@@ -1,5 +1,3 @@
-# Device mode API (`USBDeviceMSC`)
-
 In device mode the board is the USB stick: a PC plugged into the board's USB
 port sees a drive whose sectors come from a `USBMscBlockDevice`. (For the
 opposite direction, reading a stick, see [BLOCK_API.md](BLOCK_API).)

@@ -1,5 +1,3 @@
-# ESP32-S2/S3/P4: native USB host
-
 Chips with a native USB-OTG peripheral (DWC2) can be a USB host without
 extra hardware. Which TinyUSB this library uses depends on the chip:
 

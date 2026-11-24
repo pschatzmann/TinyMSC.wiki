@@ -1,5 +1,3 @@
-# STM32 setup
-
 TinyUSB host mode is off by default in Adafruit_TinyUSB_Arduino for
 STM32 (`CFG_TUH_ENABLED` hardcoded to 0 upstream, marked "disable for
 now" -- untested/unsupported there). Getting it working needs two

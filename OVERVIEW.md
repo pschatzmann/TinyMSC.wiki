@@ -1,5 +1,3 @@
-# Host vs. device: feature overview
-
 | | **Host mode** -- the board reads a USB stick | **Device mode** -- the board *is* a USB stick |
 |---|---|---|
 | Plug into | a USB flash drive | a PC |
