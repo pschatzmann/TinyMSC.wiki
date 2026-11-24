@@ -132,4 +132,5 @@ bridge.
   talked to the drive).
 - Tested: desktop unit tests for the block layer (`device_ramdisk`) and
   compile tests on RP2040 and ESP32-S3. Enumeration and transfers on real
-  hardware are not covered by automated tests.
+  hardware are not covered by automated tests; they were tested manually on
+  an RP2350 and an ESP32-S3 (see [Testing](TESTING)).

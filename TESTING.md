@@ -72,6 +72,7 @@ Manual tests on real boards.
 | Date | Board | Mode | Test | Result |
 |---|---|---|---|---|
 | 2026-11-24 | Seengreat RP2350-MINI-A (RP2350A, 4 MB flash, 8 MB PSRAM, PSRAM CS = GPIO19) | Device (`usbstack=tinyusb`) | 2 MB `RamIO` disk in PSRAM, formatted with TinyFATFS, exported with `USBDeviceMSC` | OK -- see below |
+| 2026-11-24 | ESP32-S3 N16R8 (QFN56 rev v0.2, 16 MB flash, 8 MB octal PSRAM) | Device (USB-OTG / TinyUSB) | same test | OK -- see below |
 
 **RP2350 with PSRAM** -- board settings: Generic RP2350, USB Stack "Adafruit
 TinyUSB", PSRAM Size 8 MB, PSRAM CS GPIO 19, Flash Size 4 MB
@@ -83,6 +84,19 @@ TinyUSB", PSRAM Size 8 MB, PSRAM CS GPIO 19, Flash Size 4 MB
 - The PC enumerates CDC + Mass Storage; the drive shows up as "Arduino PSRAM Disk", 2 MB vfat.
 - `HELLO.TXT` written by the sketch is readable on the PC.
 - 1.5 MB random file copied to the drive, unmounted, remounted and compared: identical.
+
+**ESP32-S3 with PSRAM** -- board settings: ESP32S3 Dev Module, USB Mode
+"USB-OTG (TinyUSB)", USB CDC On Boot disabled (serial output on the UART
+port), PSRAM "OPI PSRAM", Flash Size 16 MB; the PC is connected to the native
+USB port
+(`esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,PSRAM=opi,FlashSize=16M`).
+
+- `ESP.getPsramSize()` reports 8 MB; `ps_malloc()` returns PSRAM addresses (`0x3cxxxxxx`).
+- 256 KB PSRAM write/read pattern test: 0 errors (write ~7 ms, read ~5 ms).
+- `RamIO(4096)` (2 MB): sectors allocated in PSRAM (`RamIO` uses `ps_malloc()` on ESP32).
+- The PC enumerates Mass Storage; the drive shows up as "Arduino PSRAM Disk", 2 MB vfat.
+- `HELLO.TXT` written by the sketch is readable on the PC.
+- 1.5 MB random file copied to the drive (~1.8 s), unmounted, remounted and compared: identical.
 
 Notes:
 - With the wrong PSRAM CS pin `getPSRAMSize()` is 0 and `pmalloc()` returns
