@@ -50,7 +50,8 @@ CMake at others with `-DTINYFATFS_DIR=...` / `-DTINYEXT4_DIR=...`.
 
 ### What the desktop tests cannot cover
 
-TinyUSB enumeration and real transfers (host and device), `USBHostMSC`'s
+TinyUSB enumeration and real transfers (host and device; see
+[Hardware tests](#hardware-tests) for the manual runs), `USBHostMSC`'s
 blocking/timeout logic, `USBMscSdCard` on real cards, DMA alignment, the ESP32/RP2040 `fs::FS` adapters, the STM32
 `USBMscFile`, and board bring-up. Those need hardware (or at least the
 Arduino cores).
@@ -73,6 +74,7 @@ Manual tests on real boards.
 |---|---|---|---|---|
 | 2026-11-24 | Seengreat RP2350-MINI-A (RP2350A, 4 MB flash, 8 MB PSRAM, PSRAM CS = GPIO19) | Device (`usbstack=tinyusb`) | 2 MB `RamIO` disk in PSRAM, formatted with TinyFATFS, exported with `USBDeviceMSC` | OK -- see below |
 | 2026-11-24 | ESP32-S3 N16R8 (QFN56 rev v0.2, 16 MB flash, 8 MB octal PSRAM) | Device (USB-OTG / TinyUSB) | same test | OK -- see below |
+| 2026-11-24 | ESP32-S3 N16R8 (same board) | Host (USB-OTG / core TinyUSB) | `USBHostMSC_Info`, `USBHostMSC_AutoFS_ListFiles`, writing a new file on a 256 MB FAT16 flash drive | OK -- see below |
 
 **RP2350 with PSRAM** -- board settings: Generic RP2350, USB Stack "Adafruit
 TinyUSB", PSRAM Size 8 MB, PSRAM CS GPIO 19, Flash Size 4 MB
@@ -97,6 +99,29 @@ USB port
 - The PC enumerates Mass Storage; the drive shows up as "Arduino PSRAM Disk", 2 MB vfat.
 - `HELLO.TXT` written by the sketch is readable on the PC.
 - 1.5 MB random file copied to the drive (~1.8 s), unmounted, remounted and compared: identical.
+
+**ESP32-S3 as USB host** -- board settings: ESP32S3 Dev Module, USB Mode
+"USB-OTG (TinyUSB)", USB CDC On Boot disabled; upload and `Serial` over the
+UART port, the flash drive in the native USB port through an OTG adapter
+(`esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,PSRAM=opi,FlashSize=16M`).
+Drive: "Generic STORAGE DEVICE" rev 1.02, 512000 x 512-byte blocks
+(256 MB), FAT16 without partition table, holding 4 files (21-65 MB each).
+
+- The drive needs 5 V on the native port's VBUS: with the board powered
+  only from the UART port it got no power (LED off) and never enumerated --
+  see [SINGLE_PORT](SINGLE_PORT).
+- `USBHostMSC_Info`: inquiry (vendor/product/revision), capacity and the
+  LBA 0 hex dump (FAT16 boot sector) are correct.
+- `USBHostMSC_AutoFS_ListFiles`: mounted as FAT, all 4 files listed with
+  the correct sizes. Run with a guard that refuses and counts every
+  `disk_write()`: 0 write attempts, i.e. mounting and listing do not write.
+- Write test: a new 64 KB file created (`FA_CREATE_NEW`) in 512-byte
+  `write()` calls, closed, volume unmounted and remounted, read back and
+  compared: identical; the existing files are unchanged. Write ~11 KB/s,
+  read ~56 KB/s with 512-byte calls (the drive is slow on single-sector
+  writes; bigger calls should be faster, not measured).
+- A reset while the file is open leaves it with size 0 (FAT updates the
+  size only on `close()`/`sync()`); call `flush()` on long writes.
 
 Notes:
 - With the wrong PSRAM CS pin `getPSRAMSize()` is 0 and `pmalloc()` returns

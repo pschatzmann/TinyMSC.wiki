@@ -27,7 +27,9 @@ socket. Two things to check:
 - **Does 5 V reach the OTG connector's VBUS?** On some boards the
   second connector is not connected to 5 V by default (a solder jumper or
   pad may have to be bridged). With no 5 V on VBUS the drive stays dead and
-  nothing enumerates.
+  nothing enumerates: the sketch just keeps waiting for a drive, with no
+  error. Check the drive's LED first. (Seen on an ESP32-S3 N16R8 board
+  powered from its UART port.)
 - A flash drive draws roughly 100-500 mA. The supply behind the UART port
   must be able to deliver that on top of the board itself.
 

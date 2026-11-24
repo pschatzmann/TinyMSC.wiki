@@ -51,11 +51,14 @@ The core's `USBMSCFS` is a good choice when all you need is FAT on one
 drive; this library adds ext2/3/4, several drives behind a hub, a
 common API across RP2040/ESP32/STM32 and explicit partition handling.
 
-### Not verified yet
+### Tested on hardware
 
-The core path compiles and links for the ESP32-S3; it has not been run on
-hardware yet. Please report problems, in particular drives that need
-`USB_HOST_MSC_MAX_BLOCKS_PER_XFER=1` or that fail to enumerate.
+The core path was tested on an ESP32-S3 (N16R8) with a 256 MB FAT16 flash
+drive: enumeration, inquiry/capacity, block reads, mounting and listing
+with TinyFATFS, and creating, writing and reading back a new file -- see
+[Testing](TESTING#hardware-tests). Hubs, ext4, exFAT and other drives were
+not tested on the S3 yet. Please report problems, in particular drives that
+need `USB_HOST_MSC_MAX_BLOCKS_PER_XFER=1` or that fail to enumerate.
 
 ## The Adafruit path: ESP32-P4 and opt-in
 
